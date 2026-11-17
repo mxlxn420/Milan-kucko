@@ -110,7 +110,7 @@ export default function AdminCalendar({ bookings, blocked: initialBlocked }: Pro
       const data = await res.json();
       if (!data.success) throw new Error("Szinkron hiba");
       const summary = data.results
-        .map((r: any) => r.error
+        .map((r: { source: string; error?: string; added?: number; removed?: number }) => r.error
           ? `${r.source}: hiba (${r.error})`
           : `${r.source}: +${r.added} / -${r.removed}`
         )

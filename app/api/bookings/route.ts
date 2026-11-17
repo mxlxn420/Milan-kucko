@@ -28,10 +28,10 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json({ success: true, data: bookings });
-  } catch (error: any) {
+  } catch (error) {
     console.error("GET /api/bookings hiba:", error);
     return NextResponse.json(
-      { success: false, error: error?.message ?? "Szerver hiba" },
+      { success: false, error: (error as Error)?.message ?? "Szerver hiba" },
       { status: 500 }
     );
   }
@@ -231,7 +231,7 @@ export async function POST(req: NextRequest) {
 
     // Extra szolgáltatások validálása az adatbázis alapján
     const requestedServiceIds = Array.isArray(extraServices)
-      ? extraServices.map((s: any) => s?.id).filter((id: any) => typeof id === "string")
+      ? extraServices.map((s: { id?: unknown } | null) => s?.id).filter((id): id is string => typeof id === "string")
       : [];
     const dbServices = requestedServiceIds.length > 0
       ? await prisma.extraService.findMany({ where: { id: { in: requestedServiceIds }, isActive: true } })
@@ -239,14 +239,14 @@ export async function POST(req: NextRequest) {
     let extraServicesTotal = 0;
     const seenServiceIds = new Set<string>();
     const validatedExtraServices = (Array.isArray(extraServices) ? extraServices : [])
-      .map((sel: any) => {
+      .map((sel: { id?: unknown; quantity?: unknown; nights?: unknown } | null) => {
         const dbSvc = dbServices.find((s) => s.id === sel?.id);
         if (!dbSvc || dbSvc.price == null || seenServiceIds.has(dbSvc.id)) return null;
         seenServiceIds.add(dbSvc.id);
-        const quantity  = Math.max(1, Math.min(20, Math.round(Number(sel.quantity)) || 1));
+        const quantity  = Math.max(1, Math.min(20, Math.round(Number(sel?.quantity)) || 1));
         // PER_NIGHT: a vendég 1..foglalt éj között választhat
         const svcNights = dbSvc.pricingType === "PER_NIGHT"
-          ? Math.max(1, Math.min(nights, Math.round(Number(sel.nights)) || nights))
+          ? Math.max(1, Math.min(nights, Math.round(Number(sel?.nights)) || nights))
           : 1;
         const total = dbSvc.price * quantity * svcNights;
         extraServicesTotal += total;
@@ -262,8 +262,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const depositPercent  = (applicableRule as any)?.policy?.depositPercent ?? 30;
-    const freeCancelDays  = (applicableRule as any)?.policy?.freeCancelDays ?? 11;
+    const depositPercent  = applicableRule?.policy?.depositPercent ?? 30;
+    const freeCancelDays  = applicableRule?.policy?.freeCancelDays ?? 11;
     const depositAmount  = Math.round((finalTotal - touristTax) * depositPercent / 100);
 
     // Foglalás ID
@@ -353,10 +353,10 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("POST /api/bookings hiba:", error);
     return NextResponse.json(
-      { success: false, error: error?.message ?? "Szerver hiba" },
+      { success: false, error: (error as Error)?.message ?? "Szerver hiba" },
       { status: 500 }
     );
   }

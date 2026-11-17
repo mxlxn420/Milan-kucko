@@ -13,8 +13,8 @@ export async function GET() {
   try {
     const amenities = await prisma.amenitiesContent.findUnique({ where: { id: "singleton" } });
     return NextResponse.json({ success: true, data: amenities ?? DEFAULTS });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }
 
@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest) {
 
     revalidatePublicPages();
     return NextResponse.json({ success: true, data: amenities });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { parseStoredExtraServices } from "@/lib/utils";
 import { format } from "date-fns";
 import { requireAdmin } from "@/lib/adminAuth";
 
@@ -56,8 +57,8 @@ export async function POST(
       orderBy: { priority: "desc" },
       include: { policy: true },
     });
-    const depositPercent = (applicableRule as any)?.policy?.depositPercent ?? 30;
-    const freeCancelDays = (applicableRule as any)?.policy?.freeCancelDays ?? 11;
+    const depositPercent = applicableRule?.policy?.depositPercent ?? 30;
+    const freeCancelDays = applicableRule?.policy?.freeCancelDays ?? 11;
 
     // Email küldés
     let emailSent = false;
@@ -90,27 +91,20 @@ export async function POST(
         childPrice2to6:        booking.childPrice2to6   ?? undefined,
         childPrice6to12:       booking.childPrice6to12  ?? undefined,
         extraServices:         Array.isArray(booking.extraServices)
-                                 ? (booking.extraServices as any[]).map((s: any) => ({
-                                     name:        String(s.name ?? ""),
-                                     total:       Number(s.total ?? 0),
-                                     quantity:    s.quantity  != null ? Number(s.quantity)  : undefined,
-                                     nights:      s.nights    != null ? Number(s.nights)    : undefined,
-                                     price:       s.price     != null ? Number(s.price)     : undefined,
-                                     pricingType: s.pricingType ?? undefined,
-                                   }))
+                                 ? parseStoredExtraServices(booking.extraServices)
                                  : undefined,
         discountPercent:       booking.discountPercent  ?? undefined,
         discountAmount:        booking.discountAmount   ?? undefined,
         notes:                 booking.notes,
       });
       emailSent = true;
-    } catch (err: any) {
-      emailError = err?.message ?? "Ismeretlen email hiba";
+    } catch (err) {
+      emailError = (err as Error)?.message ?? "Ismeretlen email hiba";
       console.error("Előleg email hiba:", emailError);
     }
 
     return NextResponse.json({ success: true, data: updated, emailSent, emailError });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }

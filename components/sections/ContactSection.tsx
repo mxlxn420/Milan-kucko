@@ -36,8 +36,8 @@ export default function ContactSection() {
       }
 
       setSent(true);
-    } catch (err: any) {
-      setError(err.message || "Hiba történt. Kérjük próbálja újra!");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Hiba történt. Kérjük próbálja újra!");
     } finally {
       setLoading(false);
     }
@@ -162,6 +162,11 @@ export default function ContactSection() {
                     </a>, és hozzájárulok adataim kezeléséhez az üzenet megválaszolásának céljából.
                   </label>
                 </div>
+                {error && (
+                  <p role="alert" className="text-sm text-red-600 bg-red-50 px-4 py-3 rounded-xl border border-red-100">
+                    {error}
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={loading}

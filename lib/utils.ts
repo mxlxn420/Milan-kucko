@@ -78,19 +78,35 @@ export function getRuleForNight(date: Date, rules: PricingRule[]): PricingRule |
   );
 }
 
+/** A foglaláshoz JSON-ként tárolt extra szolgáltatások normalizálása (emailekhez). */
+export function parseStoredExtraServices(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.map((raw) => {
+    const s = (raw ?? {}) as Record<string, unknown>;
+    return {
+      name:        String(s.name ?? ""),
+      total:       Number(s.total ?? 0),
+      quantity:    s.quantity != null ? Number(s.quantity) : undefined,
+      nights:      s.nights   != null ? Number(s.nights)   : undefined,
+      price:       s.price    != null ? Number(s.price)    : undefined,
+      pricingType: typeof s.pricingType === "string" ? s.pricingType : undefined,
+    };
+  });
+}
+
 export function getNightRateFromRule(rule: PricingRule, date: Date, personCount: number): number {
   const isWeekend = [5, 6].includes(date.getDay());
   let tier1to2: number, tier3: number, tier4: number;
   if (isWeekend) {
-    const wkday3 = (rule as any).price3 > 0 ? (rule as any).price3 : rule.pricePerNight;
-    const wkday4 = (rule as any).price4 > 0 ? (rule as any).price4 : wkday3;
+    const wkday3 = rule.price3 > 0 ? rule.price3 : rule.pricePerNight;
+    const wkday4 = rule.price4 > 0 ? rule.price4 : wkday3;
     tier1to2 = rule.weekendPrice > 0 ? rule.weekendPrice : rule.pricePerNight;
-    tier3 = (rule as any).weekendPrice3 > 0 ? (rule as any).weekendPrice3 : wkday3;
-    tier4 = (rule as any).weekendPrice4 > 0 ? (rule as any).weekendPrice4 : wkday4;
+    tier3 = rule.weekendPrice3 > 0 ? rule.weekendPrice3 : wkday3;
+    tier4 = rule.weekendPrice4 > 0 ? rule.weekendPrice4 : wkday4;
   } else {
     tier1to2 = rule.pricePerNight;
-    tier3 = (rule as any).price3 > 0 ? (rule as any).price3 : tier1to2;
-    tier4 = (rule as any).price4 > 0 ? (rule as any).price4 : tier3;
+    tier3 = rule.price3 > 0 ? rule.price3 : tier1to2;
+    tier4 = rule.price4 > 0 ? rule.price4 : tier3;
   }
   return personCount >= 4 ? tier4 : personCount >= 3 ? tier3 : tier1to2;
 }

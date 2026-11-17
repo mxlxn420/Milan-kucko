@@ -27,7 +27,7 @@ export default async function AdminRolunkPage() {
       <div className="mb-8">
         <h1 className="font-serif text-3xl text-stone-800">Rólunk szekció</h1>
         <p className="text-stone-500 text-sm mt-1">
-          A főoldal "Rólunk" részének képei, szövegei, jellemzői és közeli látnivalói
+          A főoldal &quot;Rólunk&quot; részének képei, szövegei, jellemzői és közeli látnivalói
         </p>
       </div>
       <AdminAbout initial={data} />

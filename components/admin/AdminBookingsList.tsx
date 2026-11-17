@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { format, differenceInCalendarDays, getDay } from "date-fns";
+import { format, differenceInCalendarDays } from "date-fns";
 import { formatDateHu, formatCurrency, getApplicablePricingRule, getAdminNightBreakdown, getRuleForNight, getNightRateFromRule, CLEANING_FEE, TOURIST_TAX } from "@/lib/utils";
 import Link from "next/link";
 import { Check, X, CreditCard, ChevronRight, Pencil, Trash2, RefreshCw, Plus, Minus, Moon, CalendarCheck, ArrowUp, ArrowDown } from "lucide-react";
@@ -652,14 +652,6 @@ export default function AdminBookingsList({ bookings, sortParams, emptyMessage }
                       const co = editForm.checkOut ? new Date(editForm.checkOut) : null;
                       const editNights = ci && co ? Math.max(0, differenceInCalendarDays(co, ci)) : 0;
 
-                      // Hétvégi / hétköznapi éjek
-                      let weekendNights = 0;
-                      if (ci && co) {
-                        const cur = new Date(ci);
-                        while (cur < co) { if ([5, 6].includes(getDay(cur))) weekendNights++; cur.setDate(cur.getDate() + 1); }
-                      }
-                      const weekdayNights = editNights - weekendNights;
-
                       const personCount = editForm.numberOfAdults + editForm.numberOfTeens;
                       const nightBreakdown = ci && co ? getAdminNightBreakdown(ci, co, rules, personCount) : [];
 
@@ -1246,7 +1238,7 @@ export default function AdminBookingsList({ bookings, sortParams, emptyMessage }
                   </section>
 
                   {/* Fizetési mód */}
-                  {(selected as any).paymentMethod && (
+                  {selected.paymentMethod && (
                     <section>
                       <h3 className="text-xs font-medium text-stone-400 uppercase tracking-wider mb-2">Előleg fizetési módja</h3>
                       <p className="text-sm text-stone-700 bg-stone-50 rounded-xl px-3 py-2">
@@ -1258,7 +1250,7 @@ export default function AdminBookingsList({ bookings, sortParams, emptyMessage }
                           "szep-otp":            "OTP SZÉP kártya",
                           "szep-mbh":            "MBH SZÉP kártya",
                           "szep-kh":             "K&H SZÉP kártya",
-                        }[(selected as any).paymentMethod] ?? (selected as any).paymentMethod}
+                        }[selected.paymentMethod] ?? selected.paymentMethod}
                       </p>
                     </section>
                   )}

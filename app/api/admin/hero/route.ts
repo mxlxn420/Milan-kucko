@@ -13,8 +13,8 @@ export async function GET() {
   try {
     const hero = await prisma.heroContent.findUnique({ where: { id: "singleton" } });
     return NextResponse.json({ success: true, data: hero ?? DEFAULTS });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }
 
@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest) {
 
     revalidatePublicPages();
     return NextResponse.json({ success: true, data: hero });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }

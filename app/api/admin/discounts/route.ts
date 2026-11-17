@@ -11,8 +11,8 @@ export async function GET() {
       orderBy: { stayFrom: "asc" },
     });
     return NextResponse.json({ success: true, data: discounts });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, data: discount });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }

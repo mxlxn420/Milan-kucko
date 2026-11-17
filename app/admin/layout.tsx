@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import ScrollToTop from "@/components/ui/ScrollToTop";
 import type { Metadata } from "next";

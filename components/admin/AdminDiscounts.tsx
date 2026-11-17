@@ -34,6 +34,7 @@ const EMPTY = {
 };
 
 type FormState = typeof EMPTY;
+type EditFormState = FormState & { id: string };
 
 export default function AdminDiscounts({ discounts: initial }: Props) {
   const [discounts, setDiscounts] = useState<Discount[]>(initial);
@@ -41,7 +42,7 @@ export default function AdminDiscounts({ discounts: initial }: Props) {
   const [newForm, setNewForm]     = useState<FormState>(EMPTY);
   const [creating, setCreating]   = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm]   = useState<any | null>(null);
+  const [editForm, setEditForm]   = useState<EditFormState | null>(null);
   const [saving, setSaving]       = useState<string | null>(null);
   const [deleting, setDeleting]   = useState<string | null>(null);
 
@@ -340,7 +341,7 @@ function DatePickerField({
 }
 
 // ─── Form mezők ──────────────────────────────────────────────
-function DiscountFormFields({ form, setForm }: { form: any; setForm: (f: any) => void }) {
+function DiscountFormFields<T extends FormState>({ form, setForm }: { form: T; setForm: (f: NoInfer<T>) => void }) {
   const stayFromDate = form.stayFrom ? parseISO(form.stayFrom) : undefined;
 
   return (

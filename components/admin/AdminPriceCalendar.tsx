@@ -58,7 +58,7 @@ export default function AdminPriceCalendar({ rules }: Props) {
           setBookedRanges([
             ...data.data.bookings,
             ...data.data.blocked,
-          ].map((b: any) => ({ from: new Date(b.checkIn), to: new Date(b.checkOut) })));
+          ].map((b: { checkIn: string; checkOut: string }) => ({ from: new Date(b.checkIn), to: new Date(b.checkOut) })));
         }
       })
       .catch(() => {});
@@ -131,10 +131,10 @@ export default function AdminPriceCalendar({ rules }: Props) {
                         <p className={`font-semibold ${colors.text}`}>{rule.minNights} éj</p>
                       </div>
                     )}
-                    {(rule as any).minAdvanceDays > 0 && (
+                    {(rule.minAdvanceDays ?? 0) > 0 && (
                       <div>
                         <p className="text-xs text-stone-400">Előfoglalás</p>
-                        <p className={`font-semibold ${colors.text}`}>{(rule as any).minAdvanceDays} nap</p>
+                        <p className={`font-semibold ${colors.text}`}>{rule.minAdvanceDays} nap</p>
                       </div>
                     )}
                   </div>
@@ -222,7 +222,7 @@ export default function AdminPriceCalendar({ rules }: Props) {
                         )}
                       </div>
                     )}
-                    {(rule.minNights > 1 || (rule as any).minAdvanceDays > 0) && (
+                    {(rule.minNights > 1 || (rule.minAdvanceDays ?? 0) > 0) && (
                       <div className="border-t border-current border-opacity-10 pt-1.5 space-y-0.5">
                         {rule.minNights > 1 && (
                           <div>
@@ -230,10 +230,10 @@ export default function AdminPriceCalendar({ rules }: Props) {
                             <p className={`text-xs font-semibold ${colors.text}`}>{rule.minNights} éj</p>
                           </div>
                         )}
-                        {(rule as any).minAdvanceDays > 0 && (
+                        {(rule.minAdvanceDays ?? 0) > 0 && (
                           <div>
                             <p className="text-[10px] text-stone-400 leading-none">Előfoglalás</p>
-                            <p className={`text-xs font-semibold ${colors.text}`}>{(rule as any).minAdvanceDays} nap</p>
+                            <p className={`text-xs font-semibold ${colors.text}`}>{rule.minAdvanceDays} nap</p>
                           </div>
                         )}
                       </div>

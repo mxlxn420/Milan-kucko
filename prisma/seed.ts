@@ -1,3 +1,5 @@
+// Önálló CommonJS szkript (node prisma/seed.ts), ezért require-t használ
+/* eslint-disable @typescript-eslint/no-require-imports */
 require("dotenv").config({ path: ".env.local" });
 const { Pool } = require("pg");
 

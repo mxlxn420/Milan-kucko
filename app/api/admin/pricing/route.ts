@@ -82,20 +82,20 @@ export async function POST(req: NextRequest) {
       success: true,
       data: {
         ...rule,
-        price3:          (rule as any).price3          ?? 0,
-        price4:          (rule as any).price4          ?? 0,
-        weekendPrice:    (rule as any).weekendPrice    ?? 0,
-        weekendPrice3:   (rule as any).weekendPrice3   ?? 0,
-        weekendPrice4:   (rule as any).weekendPrice4   ?? 0,
-        childPrice2to6:  (rule as any).childPrice2to6  ?? 0,
-        childPrice6to12: (rule as any).childPrice6to12 ?? 0,
+        price3:          rule.price3          ?? 0,
+        price4:          rule.price4          ?? 0,
+        weekendPrice:    rule.weekendPrice    ?? 0,
+        weekendPrice3:   rule.weekendPrice3   ?? 0,
+        weekendPrice4:   rule.weekendPrice4   ?? 0,
+        childPrice2to6:  rule.childPrice2to6  ?? 0,
+        childPrice6to12: rule.childPrice6to12 ?? 0,
         dateFrom: rule.dateFrom?.toISOString() ?? null,
         dateTo:   rule.dateTo?.toISOString()   ?? null,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, error: error?.message },
+      { success: false, error: (error as Error)?.message },
       { status: 500 }
     );
   }

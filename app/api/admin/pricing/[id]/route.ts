@@ -70,21 +70,21 @@ export async function PATCH(
       success: true,
       data: {
         ...updated,
-        price3:          (updated as any).price3          ?? 0,
-        price4:          (updated as any).price4          ?? 0,
-        weekendPrice:    (updated as any).weekendPrice    ?? 0,
-        weekendPrice3:   (updated as any).weekendPrice3   ?? 0,
-        weekendPrice4:   (updated as any).weekendPrice4   ?? 0,
-        childPrice2to6:  (updated as any).childPrice2to6  ?? 0,
-        childPrice6to12: (updated as any).childPrice6to12 ?? 0,
+        price3:          updated.price3          ?? 0,
+        price4:          updated.price4          ?? 0,
+        weekendPrice:    updated.weekendPrice    ?? 0,
+        weekendPrice3:   updated.weekendPrice3   ?? 0,
+        weekendPrice4:   updated.weekendPrice4   ?? 0,
+        childPrice2to6:  updated.childPrice2to6  ?? 0,
+        childPrice6to12: updated.childPrice6to12 ?? 0,
         dateFrom: updated.dateFrom?.toISOString() ?? null,
         dateTo:   updated.dateTo?.toISOString()   ?? null,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("PATCH pricing error:", error);
     return NextResponse.json(
-      { success: false, error: error?.message },
+      { success: false, error: (error as Error)?.message },
       { status: 500 }
     );
   }
@@ -102,9 +102,9 @@ export async function DELETE(
     await prisma.pricingRule.delete({ where: { id } });
     revalidatePublicPages();
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, error: error?.message },
+      { success: false, error: (error as Error)?.message },
       { status: 500 }
     );
   }

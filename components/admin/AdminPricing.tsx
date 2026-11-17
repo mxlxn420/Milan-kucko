@@ -118,9 +118,6 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
   const overlapNew  = checkOverlap(newRule.dateFrom,      newRule.dateTo,      newRule.featured);
   const overlapEdit = checkOverlap(editRule?.dateFrom ?? null, editRule?.dateTo ?? null, editRule?.featured ?? false);
 
-  const handleChange = (id: string, field: keyof PricingRule, value: any) => {
-    setRules((prev) => prev.map((r) => r.id === id ? { ...r, [field]: value } : r));
-  };
 
 
 
@@ -130,20 +127,20 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
       id:              rule.id,
       name:            rule.name,
       pricePerNight:   rule.pricePerNight,
-      price3:          (rule as any).price3          ?? 0,
-      price4:          (rule as any).price4          ?? 0,
-      weekendPrice:    (rule as any).weekendPrice    ?? 0,
-      weekendPrice3:   (rule as any).weekendPrice3   ?? 0,
-      weekendPrice4:   (rule as any).weekendPrice4   ?? 0,
-      childPrice2to6:  (rule as any).childPrice2to6  ?? 0,
-      childPrice6to12: (rule as any).childPrice6to12 ?? 0,
+      price3:          rule.price3          ?? 0,
+      price4:          rule.price4          ?? 0,
+      weekendPrice:    rule.weekendPrice    ?? 0,
+      weekendPrice3:   rule.weekendPrice3   ?? 0,
+      weekendPrice4:   rule.weekendPrice4   ?? 0,
+      childPrice2to6:  rule.childPrice2to6  ?? 0,
+      childPrice6to12: rule.childPrice6to12 ?? 0,
       dateFrom:        rule.dateFrom ? new Date(rule.dateFrom as string) : null,
       dateTo:          rule.dateTo   ? new Date(rule.dateTo   as string) : null,
       minNights:       rule.minNights,
-      minAdvanceDays:  (rule as any).minAdvanceDays ?? 2,
+      minAdvanceDays:  rule.minAdvanceDays ?? 2,
       isActive:        rule.isActive,
       featured:        rule.priority >= 10,
-      policyId:        (rule as any).policyId ?? null,
+      policyId:        rule.policyId ?? null,
     });
     setShowNew(false);
   };
@@ -334,7 +331,7 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
                     type="button"
                     onClick={() => setOpenCards((prev) => {
                       const next = new Set(prev);
-                      next.has(rule.id) ? next.delete(rule.id) : next.add(rule.id);
+                      if (next.has(rule.id)) next.delete(rule.id); else next.add(rule.id);
                       return next;
                     })}
                     className="w-full text-left"
@@ -357,9 +354,9 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
                             : "Dátum nélkül"
                           }
                           {" · "}Min. {rule.minNights} éj
-                          {(rule as any).policyId && policies.find((p) => p.id === (rule as any).policyId) && (
+                          {rule.policyId && policies.find((p) => p.id === rule.policyId) && (
                             <span className="ml-2 bg-stone-100 text-stone-500 px-1.5 py-0.5 rounded-full text-[10px]">
-                              {policies.find((p) => p.id === (rule as any).policyId)!.name}
+                              {policies.find((p) => p.id === rule.policyId)!.name}
                             </span>
                           )}
                         </p>
@@ -370,9 +367,9 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
                             {formatCurrency(rule.pricePerNight)}
                           </span>
                           <span className="text-xs text-stone-400">/éj</span>
-                          {(rule as any).weekendPrice > 0 && (
+                          {rule.weekendPrice > 0 && (
                             <p className="text-xs text-terra-400 mt-0.5">
-                              Hétvége: {formatCurrency((rule as any).weekendPrice)}/éj
+                              Hétvége: {formatCurrency(rule.weekendPrice)}/éj
                             </p>
                           )}
                         </div>
@@ -396,31 +393,31 @@ export default function AdminPricing({ rules: initialRules, policies }: Props) {
                       >
                         <div className="border-t border-stone-100 mt-4 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                           <div><p className="text-xs text-stone-400 mb-0.5">1–2 fő/éj</p><p className="font-medium text-stone-700">{formatCurrency(rule.pricePerNight)}</p></div>
-                          {(rule as any).price3 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">3 fő/éj</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).price3)}</p></div>
+                          {rule.price3 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">3 fő/éj</p><p className="font-medium text-stone-700">{formatCurrency(rule.price3)}</p></div>
                           )}
-                          {(rule as any).price4 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">4 fő/éj</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).price4)}</p></div>
+                          {rule.price4 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">4 fő/éj</p><p className="font-medium text-stone-700">{formatCurrency(rule.price4)}</p></div>
                           )}
-                          {(rule as any).weekendPrice > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 1–2 fő</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).weekendPrice)}</p></div>
+                          {rule.weekendPrice > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 1–2 fő</p><p className="font-medium text-stone-700">{formatCurrency(rule.weekendPrice)}</p></div>
                           )}
-                          {(rule as any).weekendPrice3 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 3 fő</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).weekendPrice3)}</p></div>
+                          {rule.weekendPrice3 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 3 fő</p><p className="font-medium text-stone-700">{formatCurrency(rule.weekendPrice3)}</p></div>
                           )}
-                          {(rule as any).weekendPrice4 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 4 fő</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).weekendPrice4)}</p></div>
+                          {rule.weekendPrice4 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Hétvége 4 fő</p><p className="font-medium text-stone-700">{formatCurrency(rule.weekendPrice4)}</p></div>
                           )}
-                          {(rule as any).childPrice2to6 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Gyermek 2–6 év</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).childPrice2to6)}/éj</p></div>
+                          {rule.childPrice2to6 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Gyermek 2–6 év</p><p className="font-medium text-stone-700">{formatCurrency(rule.childPrice2to6)}/éj</p></div>
                           )}
-                          {(rule as any).childPrice6to12 > 0 && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Gyermek 6–12 év</p><p className="font-medium text-stone-700">{formatCurrency((rule as any).childPrice6to12)}/éj</p></div>
+                          {rule.childPrice6to12 > 0 && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Gyermek 6–12 év</p><p className="font-medium text-stone-700">{formatCurrency(rule.childPrice6to12)}/éj</p></div>
                           )}
                           <div><p className="text-xs text-stone-400 mb-0.5">Min. éjszaka</p><p className="font-medium text-stone-700">{rule.minNights} éj</p></div>
-                          <div><p className="text-xs text-stone-400 mb-0.5">Min. előfoglalás</p><p className="font-medium text-stone-700">{(rule as any).minAdvanceDays ?? 2} nap</p></div>
-                          {(rule as any).policyId && policies.find((p) => p.id === (rule as any).policyId) && (
-                            <div><p className="text-xs text-stone-400 mb-0.5">Szabály</p><p className="font-medium text-stone-700">{policies.find((p) => p.id === (rule as any).policyId)!.name}</p></div>
+                          <div><p className="text-xs text-stone-400 mb-0.5">Min. előfoglalás</p><p className="font-medium text-stone-700">{rule.minAdvanceDays ?? 2} nap</p></div>
+                          {rule.policyId && policies.find((p) => p.id === rule.policyId) && (
+                            <div><p className="text-xs text-stone-400 mb-0.5">Szabály</p><p className="font-medium text-stone-700">{policies.find((p) => p.id === rule.policyId)!.name}</p></div>
                           )}
                         </div>
                         <div className="flex gap-2 mt-4">

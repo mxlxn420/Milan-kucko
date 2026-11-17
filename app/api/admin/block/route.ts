@@ -55,9 +55,9 @@ export async function POST(req: NextRequest) {
       dateFrom: blocked.dateFrom.toISOString(),
       dateTo:   blocked.dateTo.toISOString(),
     }});
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, error: error?.message },
+      { success: false, error: (error as Error)?.message },
       { status: 500 }
     );
   }

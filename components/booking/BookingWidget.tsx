@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import { useState, useRef, useLayoutEffect, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +26,12 @@ interface PanelPos {
 const PANEL_GAP  = 8;   // távolság a widgettől
 const EDGE_GAP   = 8;   // minimális távolság a képernyő szélétől
 const GUESTS_W   = 300;
+
+const subscribeNoop = () => () => {};
+function subscribeResize(onChange: () => void) {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
 
 function GuestRow({
   label, value, min = 0, atMax = false, onChange,
@@ -73,9 +79,10 @@ export default function BookingWidget() {
   const [children2to6, setChildren2to6]   = useState(0);
   const [children6to12, setChildren6to12] = useState(0);
   const [panel, setPanel]                 = useState<Panel>("none");
-  const [twoMonths, setTwoMonths]         = useState(true);
-  const [mounted, setMounted]             = useState(false);
-  const [pos, setPos]                     = useState<PanelPos | null>(null);
+  const twoMonths = useSyncExternalStore(subscribeResize, () => window.innerWidth >= 768, () => true);
+  const mounted   = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  // A pozíció ahhoz a panelhez tartozik, amelyikre kiszámoltuk – más panelnél (vagy zárt állapotban) nincs pozíció
+  const [placed, setPlaced] = useState<{ el: HTMLElement; pos: PanelPos } | null>(null);
 
   const widgetRef = useRef<HTMLDivElement>(null);
   // A panelek belső tartalma, külön state-ben: panelváltáskor a kilépő animáció nem nullázza ki az újat.
@@ -83,14 +90,7 @@ export default function BookingWidget() {
   const [calendarEl, setCalendarEl] = useState<HTMLDivElement | null>(null);
   const [guestsEl, setGuestsEl]     = useState<HTMLDivElement | null>(null);
   const panelEl = panel === "guests" ? guestsEl : panel === "none" ? null : calendarEl;
-
-  useEffect(() => {
-    setMounted(true);
-    const check = () => setTwoMonths(window.innerWidth >= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const pos     = placed && placed.el === panelEl ? placed.pos : null;
 
   const toggle = (p: Panel) => setPanel((prev) => (prev === p ? "none" : p));
   const fmt    = (d: Date | null) => d ? format(d, "MMM d.", { locale: hu }) : null;
@@ -123,13 +123,14 @@ export default function BookingWidget() {
     const preferredLeft = panel === "guests" ? rect.right - width : rect.left;
     const left = Math.max(EDGE_GAP, Math.min(preferredLeft, window.innerWidth - width - EDGE_GAP));
 
-    setPos(below
+    if (!panelEl) return;
+    setPlaced({ el: panelEl, pos: below
       ? { top: rect.bottom + PANEL_GAP, left, maxHeight: Math.max(200, spaceBelow), below }
-      : { bottom: window.innerHeight - rect.top + PANEL_GAP, left, maxHeight: Math.max(200, spaceAbove), below });
+      : { bottom: window.innerHeight - rect.top + PANEL_GAP, left, maxHeight: Math.max(200, spaceAbove), below } });
   }, [panel, panelEl]);
 
   useLayoutEffect(() => {
-    if (!panelEl) { setPos(null); return; }
+    if (!panelEl) return;
     place();
 
     // A naptár magassága hónapváltáskor változhat (5 vagy 6 hét)

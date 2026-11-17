@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { parseStoredExtraServices } from "@/lib/utils";
 import { format } from "date-fns";
 import { requireAdmin } from "@/lib/adminAuth";
 
@@ -31,8 +32,8 @@ export async function POST(
       orderBy: { priority: "desc" },
       include: { policy: true },
     });
-    const depositPercent = (applicableRule as any)?.policy?.depositPercent ?? 30;
-    const freeCancelDays = (applicableRule as any)?.policy?.freeCancelDays ?? 11;
+    const depositPercent = applicableRule?.policy?.depositPercent ?? 30;
+    const freeCancelDays = applicableRule?.policy?.freeCancelDays ?? 11;
 
     const { sendDepositConfirmationEmail } = await import("@/lib/email");
     await sendDepositConfirmationEmail({
@@ -61,14 +62,7 @@ export async function POST(
       childPrice2to6:        booking.childPrice2to6  ?? undefined,
       childPrice6to12:       booking.childPrice6to12 ?? undefined,
       extraServices: Array.isArray(booking.extraServices)
-        ? (booking.extraServices as any[]).map((s: any) => ({
-            name:        String(s.name ?? ""),
-            total:       Number(s.total ?? 0),
-            quantity:    s.quantity  != null ? Number(s.quantity)  : undefined,
-            nights:      s.nights    != null ? Number(s.nights)    : undefined,
-            price:       s.price     != null ? Number(s.price)     : undefined,
-            pricingType: s.pricingType ?? undefined,
-          }))
+        ? parseStoredExtraServices(booking.extraServices)
         : undefined,
       discountPercent: booking.discountPercent ?? undefined,
       discountAmount:  booking.discountAmount  ?? undefined,
@@ -76,7 +70,7 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message ?? "Email küldési hiba" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message ?? "Email küldési hiba" }, { status: 500 });
   }
 }

@@ -18,7 +18,11 @@ interface PricingRule {
   id: string;
   name: string;
   pricePerNight: number;
+  price3: number;
+  price4: number;
   weekendPrice: number;
+  weekendPrice3: number;
+  weekendPrice4: number;
   childPrice2to6: number;
   childPrice6to12: number;
   dateFrom: string | null;
@@ -64,15 +68,15 @@ function getPriceForNight(date: Date, rule: PricingRule, personCount: number): n
 
   let tier1to2: number, tier3: number, tier4: number;
   if (isWeekend) {
-    const wkday3 = (rule as any).price3 > 0 ? (rule as any).price3 : rule.pricePerNight;
-    const wkday4 = (rule as any).price4 > 0 ? (rule as any).price4 : wkday3;
+    const wkday3 = rule.price3 > 0 ? rule.price3 : rule.pricePerNight;
+    const wkday4 = rule.price4 > 0 ? rule.price4 : wkday3;
     tier1to2 = rule.weekendPrice > 0 ? rule.weekendPrice : rule.pricePerNight;
-    tier3 = (rule as any).weekendPrice3 > 0 ? (rule as any).weekendPrice3 : wkday3;
-    tier4 = (rule as any).weekendPrice4 > 0 ? (rule as any).weekendPrice4 : wkday4;
+    tier3 = rule.weekendPrice3 > 0 ? rule.weekendPrice3 : wkday3;
+    tier4 = rule.weekendPrice4 > 0 ? rule.weekendPrice4 : wkday4;
   } else {
     tier1to2 = rule.pricePerNight;
-    tier3 = (rule as any).price3 > 0 ? (rule as any).price3 : tier1to2;
-    tier4 = (rule as any).price4 > 0 ? (rule as any).price4 : tier3;
+    tier3 = rule.price3 > 0 ? rule.price3 : tier1to2;
+    tier4 = rule.price4 > 0 ? rule.price4 : tier3;
   }
 
   if (personCount >= 4) return tier4;
@@ -184,7 +188,10 @@ export default function BookingCalendar({ onNext }: Props) {
   const [loadingRules, setLoadingRules] = useState(true);
   const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([]);
   const [closedDays, setClosedDays] = useState<Set<string>>(new Set());
-  const [discount, setDiscount] = useState<{ name: string; discountPercent: number } | null>(null);
+  // A kedvezmény ahhoz a dátumpárhoz tartozik, amelyre lekértük – más/hiányos választásnál nincs kedvezmény
+  const [discountFor, setDiscountFor] = useState<{ key: string; data: { name: string; discountPercent: number } | null } | null>(null);
+  const discountKey = range?.from && range?.to ? format(range.from, "yyyy-MM-dd") + "|" + format(range.to, "yyyy-MM-dd") : null;
+  const discount = discountFor && discountFor.key === discountKey ? discountFor.data : null;
 
   useEffect(() => {
     const loadPricing = async () => {
@@ -204,21 +211,20 @@ export default function BookingCalendar({ onNext }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!range?.from || !range?.to) { setDiscount(null); return; }
-    const ci = format(range.from, "yyyy-MM-dd");
-    const co = format(range.to, "yyyy-MM-dd");
+    if (!discountKey) return;
+    const [ci, co] = discountKey.split("|");
     fetch(`/api/discounts?checkIn=${ci}&checkOut=${co}`)
       .then((r) => r.json())
-      .then((d) => { if (d.success) setDiscount(d.data); })
+      .then((d) => { if (d.success) setDiscountFor({ key: discountKey, data: d.data }); })
       .catch(() => { });
-  }, [range]);
+  }, [discountKey]);
 
   useEffect(() => {
     fetch("/api/availability")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
-          setBookedRanges(data.data.bookings.map((b: any) => ({
+          setBookedRanges(data.data.bookings.map((b: { checkIn: string; checkOut: string }) => ({
             from: new Date(b.checkIn),
             to: new Date(b.checkOut),
           })));
@@ -255,16 +261,16 @@ export default function BookingCalendar({ onNext }: Props) {
   const personCount = adults + teens;
   const effectiveWeekdayRate = currentRule ? (() => {
     const t2 = currentRule.pricePerNight;
-    const t3 = (currentRule as any).price3 > 0 ? (currentRule as any).price3 : t2;
-    const t4 = (currentRule as any).price4 > 0 ? (currentRule as any).price4 : t3;
+    const t3 = currentRule.price3 > 0 ? currentRule.price3 : t2;
+    const t4 = currentRule.price4 > 0 ? currentRule.price4 : t3;
     return personCount >= 4 ? t4 : personCount >= 3 ? t3 : t2;
   })() : 0;
   const effectiveWeekendRate = currentRule ? (() => {
-    const wkday3 = (currentRule as any).price3 > 0 ? (currentRule as any).price3 : currentRule.pricePerNight;
-    const wkday4 = (currentRule as any).price4 > 0 ? (currentRule as any).price4 : wkday3;
-    const t2 = (currentRule as any).weekendPrice > 0 ? (currentRule as any).weekendPrice : currentRule.pricePerNight;
-    const t3 = (currentRule as any).weekendPrice3 > 0 ? (currentRule as any).weekendPrice3 : wkday3;
-    const t4 = (currentRule as any).weekendPrice4 > 0 ? (currentRule as any).weekendPrice4 : wkday4;
+    const wkday3 = currentRule.price3 > 0 ? currentRule.price3 : currentRule.pricePerNight;
+    const wkday4 = currentRule.price4 > 0 ? currentRule.price4 : wkday3;
+    const t2 = currentRule.weekendPrice > 0 ? currentRule.weekendPrice : currentRule.pricePerNight;
+    const t3 = currentRule.weekendPrice3 > 0 ? currentRule.weekendPrice3 : wkday3;
+    const t4 = currentRule.weekendPrice4 > 0 ? currentRule.weekendPrice4 : wkday4;
     return personCount >= 4 ? t4 : personCount >= 3 ? t3 : t2;
   })() : 0;
 

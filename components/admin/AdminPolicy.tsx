@@ -43,8 +43,8 @@ export default function AdminPolicy({ policies: initial }: Props) {
       if (!data.success) throw new Error(data.error);
       setPolicies((prev) => prev.map((p) => p.id === editingId ? { ...p, ...editData } : p));
       setEditingId(null);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Hiba történt");
     } finally {
       setSaving(false);
     }
@@ -57,8 +57,8 @@ export default function AdminPolicy({ policies: initial }: Props) {
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
       setPolicies((prev) => prev.filter((p) => p.id !== id));
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Hiba történt");
     }
   };
 
@@ -76,8 +76,8 @@ export default function AdminPolicy({ policies: initial }: Props) {
       setPolicies((prev) => [...prev, data.data]);
       setNewData(EMPTY);
       setShowNew(false);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Hiba történt");
     } finally {
       setSaving(false);
     }

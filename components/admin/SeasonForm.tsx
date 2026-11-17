@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, m } from "framer-motion";
-import { Save, Plus, X, Calendar, Star } from "lucide-react";
-import { DayPicker } from "react-day-picker";
+import { Save, X, Calendar, Star } from "lucide-react";
+import { DayPicker, type Matcher } from "react-day-picker";
 import { format }    from "date-fns";
 import { hu }        from "date-fns/locale";
 import { formatCurrency } from "@/lib/utils";
@@ -39,7 +39,7 @@ interface Props {
   onCancel:      () => void;
   isSaving:      boolean;
   isNew:         boolean;
-  disabledDays:  any[];
+  disabledDays:  Matcher[];
   overlapError:  string | null;
   panelPrefix:   string;
   basePrice:     number;
@@ -450,7 +450,7 @@ export default function SeasonForm({
           >
             <span className="shrink-0">⚠️</span>
             <span>
-              Ez az időszak átfedi a(z) <strong>"{overlapError}"</strong> szezont!
+              Ez az időszak átfedi a(z) <strong>&quot;{overlapError}&quot;</strong> szezont!
               Jelöld be a <strong>Kiemelt</strong> opciót ha felül szeretnéd írni.
             </span>
           </m.div>

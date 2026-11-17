@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
 
   try {
-    const { success, remaining, reset } = await ratelimit.limit(ip);
+    const { success, reset } = await ratelimit.limit(ip);
 
     if (!success) {
       const retryAfterMin = Math.ceil((reset - Date.now()) / 60000);

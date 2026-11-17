@@ -6,7 +6,7 @@ import { m } from "framer-motion";
 import Image from "next/image";
 import {
   ArrowLeft, ArrowRight, User, Mail, Phone, MessageSquare, MapPin,
-  Moon, CalendarCheck, Check, ImageOff, Plus, Minus, CreditCard, Banknote, Building2,
+  Moon, CalendarCheck, Check, ImageOff, Plus, Minus, CreditCard, Building2,
 } from "lucide-react";
 import { formatDateHu, formatCurrency } from "@/lib/utils";
 import type { BookingData, SelectedService } from "./BookingPage";

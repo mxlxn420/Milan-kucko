@@ -85,7 +85,6 @@ function depositDeadlineDate(): string {
 function guestEmailHtml(data: BookingEmailData): string {
   const depositPct = data.depositPercent ?? 30;
   const depositAmt = data.depositAmount ?? Math.round(data.totalPrice * depositPct / 100);
-  const remaining = data.totalPrice - depositAmt;
   const adults = data.numberOfAdults ?? data.guests;
   const deadline = depositDeadlineDate();
   const extras = data.extraServices?.filter(s => s.total > 0) ?? [];

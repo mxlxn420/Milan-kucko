@@ -25,8 +25,8 @@ export async function GET() {
         categories: (row?.categories ?? null),
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }
 
@@ -71,7 +71,7 @@ export async function PATCH(req: NextRequest) {
 
     revalidatePublicPages();
     return NextResponse.json({ success: true, data: row });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: (error as Error)?.message }, { status: 500 });
   }
 }

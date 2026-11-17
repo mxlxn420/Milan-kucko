@@ -33,6 +33,7 @@ export interface Booking {
   discountPercent?: number;
   discountAmount?: number;
   status: BookingStatus;
+  paymentMethod?: string | null;
   paymentIntentId?: string | null;
   paidAt?: Date | string | null;
   createdAt: Date | string;
@@ -51,6 +52,8 @@ export interface PricingRule {
   dateFrom?: Date | string | null;
   dateTo?: Date | string | null;
   minNights: number;
+  minAdvanceDays?: number;
+  policyId?: string | null;
   childPrice2to6: number;
   childPrice6to12: number;
   extraGuestFee: number;

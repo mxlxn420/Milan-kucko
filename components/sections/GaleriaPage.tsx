@@ -570,7 +570,7 @@ export default function GaleriaPage({
               if (touchStartX.current === null) return;
               const diff = touchStartX.current - e.changedTouches[0].clientX;
               if (Math.abs(diff) > 50) {
-                diff > 0 ? next() : prev();
+                if (diff > 0) next(); else prev();
               }
               touchStartX.current = null;
             }}

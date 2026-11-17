@@ -15,9 +15,9 @@ export async function DELETE(
       where: { id },
     });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, error: error?.message },
+      { success: false, error: (error as Error)?.message },
       { status: 500 }
     );
   }
