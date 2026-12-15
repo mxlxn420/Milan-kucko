@@ -26,7 +26,14 @@ interface BookingEmailData {
   depositAmount?: number;
   depositPercent?: number;
   freeCancelDays?: number;
-  extraServices?: Array<{ name: string; total: number; quantity?: number; nights?: number; price?: number | null; pricingType?: string }>;
+  extraServices?: Array<{
+    name: string;
+    total: number;
+    quantity?: number;
+    nights?: number;
+    price?: number | null;
+    pricingType?: string;
+  }>;
   extraServicesTotal?: number;
   paymentMethod?: string | null;
   discountPercent?: number;
@@ -58,7 +65,15 @@ function formatDate(dateStr: string): string {
 
 function formatDateWithDay(dateStr: string): string {
   const date = new Date(dateStr + "T00:00:00Z");
-  const days = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
+  const days = [
+    "vasárnap",
+    "hétfő",
+    "kedd",
+    "szerda",
+    "csütörtök",
+    "péntek",
+    "szombat",
+  ];
   const dayName = days[date.getUTCDay()];
   const formatted = date.toLocaleDateString("hu-HU", {
     year: "numeric",
@@ -81,13 +96,18 @@ function depositDeadlineDate(): string {
   return formatShortDate(d);
 }
 
+// A szauna ettől az érkezési naptól (yyyy-MM-dd) kerül bele a visszaigazolásba
+const SAUNA_AVAILABLE_FROM = "2027-02-01";
+
 // ─── VENDÉG EMAIL HTML ───────────────────────────────────────
 function guestEmailHtml(data: BookingEmailData): string {
+  const hasSauna = data.checkIn >= SAUNA_AVAILABLE_FROM;
   const depositPct = data.depositPercent ?? 30;
-  const depositAmt = data.depositAmount ?? Math.round(data.totalPrice * depositPct / 100);
+  const depositAmt =
+    data.depositAmount ?? Math.round((data.totalPrice * depositPct) / 100);
   const adults = data.numberOfAdults ?? data.guests;
   const deadline = depositDeadlineDate();
-  const extras = data.extraServices?.filter(s => s.total > 0) ?? [];
+  const extras = data.extraServices?.filter((s) => s.total > 0) ?? [];
   const freeCancelDays = data.freeCancelDays ?? 11;
   const penaltyFromDay = freeCancelDays - 1;
 
@@ -130,7 +150,7 @@ function guestEmailHtml(data: BookingEmailData): string {
             <p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:0 0 6px;">&#8226; <strong>Hálószoba:</strong> 2 felnőtt részére 180×200-as méretű franciaágyon</p>
             <p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:0 0 12px;">&#8226; <strong>Nappali:</strong> 2 felnőtt/2 gyerek részére 160×200-as kanapéágyon</p>
             <p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;line-height:1.8;margin:0 0 12px;">
-              Felszerelt konyha, étkező, fedett terasz 3 személyes jakuzzival, erkély, kert.
+              Felszerelt konyha, étkező, fedett terasz 3 személyes jakuzzival, ${hasSauna ? "panorámás finn szauna, " : ""}erkély, kert.
             </p>
             <p style="font-family:sans-serif;font-size:13px;font-weight:600;color:#1a3a2a;margin:0;">Csak Önök vannak.</p>
           </td></tr>
@@ -176,7 +196,9 @@ function guestEmailHtml(data: BookingEmailData): string {
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 14px;">Ár összesítő</p>
             <table width="100%" cellpadding="0" cellspacing="0">
-              ${data.basePrice ? `
+              ${
+                data.basePrice
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Ár: ${adults} felnőtt${(data.numberOfTeens ?? 0) > 0 ? ` + ${data.numberOfTeens} tinédzser` : ""} részére
@@ -184,8 +206,12 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.basePrice)} / ${data.nights} éj
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfBabies ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfBabies ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Baba (0–2 év): ${data.numberOfBabies} fő
@@ -193,8 +219,13 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ingyenes
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfChildren6to12 ?? 0) > 0 && (data.childPrice6to12 ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfChildren6to12 ?? 0) > 0 &&
+                (data.childPrice6to12 ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Gyerek (6–12 év): ${data.numberOfChildren6to12} fő × ${data.nights} éj × ${formatHuf(data.childPrice6to12!)}
@@ -202,8 +233,13 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.childPrice6to12! * data.numberOfChildren6to12! * data.nights)}
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfChildren2to6 ?? 0) > 0 && (data.childPrice2to6 ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfChildren2to6 ?? 0) > 0 &&
+                (data.childPrice2to6 ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Kisgyerek (2–6 év): ${data.numberOfChildren2to6} fő × ${data.nights} éj × ${formatHuf(data.childPrice2to6!)}
@@ -211,8 +247,12 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.childPrice2to6! * data.numberOfChildren2to6! * data.nights)}
                 </td>
-              </tr>` : ""}
-              ${data.discountAmount && data.discountAmount > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                data.discountAmount && data.discountAmount > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#1a5c2a;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Kedvezmény (${data.discountPercent}%)
@@ -220,20 +260,29 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#1a5c2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   &minus;${formatHuf(data.discountAmount)}
                 </td>
-              </tr>` : ""}
-              ${extras.map(s => {
-    const detail = s.price != null && s.quantity && s.quantity > 0
-      ? s.pricingType === "PER_NIGHT" && s.nights && s.nights > 0
-        ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
-        : ` (${s.quantity} db × ${formatHuf(s.price)})`
-      : "";
-    return `
+              </tr>`
+                  : ""
+              }
+              ${extras
+                .map((s) => {
+                  const detail =
+                    s.price != null && s.quantity && s.quantity > 0
+                      ? s.pricingType === "PER_NIGHT" &&
+                        s.nights &&
+                        s.nights > 0
+                        ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
+                        : ` (${s.quantity} db × ${formatHuf(s.price)})`
+                      : "";
+                  return `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">${escapeHtml(s.name)}${detail}</td>
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">${formatHuf(s.total)}</td>
               </tr>`;
-  }).join("")}
-              ${data.touristTax && data.touristTax > 0 ? `
+                })
+                .join("")}
+              ${
+                data.touristTax && data.touristTax > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Helyi idegenforgalmi adó (IFA: 450 Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
@@ -241,7 +290,9 @@ function guestEmailHtml(data: BookingEmailData): string {
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.touristTax)}
                 </td>
-              </tr>` : ""}
+              </tr>`
+                  : ""
+              }
               <tr>
                 <td style="font-family:sans-serif;font-size:15px;font-weight:700;color:#1a3a2a;padding:10px 0 0;">Ár összesen (ÁFA-val)</td>
                 <td style="font-family:sans-serif;font-size:17px;font-weight:700;color:#1a3a2a;text-align:right;padding:10px 0 0;">${formatHuf(data.totalPrice)}</td>
@@ -286,7 +337,9 @@ function guestEmailHtml(data: BookingEmailData): string {
         </table>
 
         <!-- Számlázási cím -->
-        ${data.guestAddress ? `
+        ${
+          data.guestAddress
+            ? `
         <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e8d9b5;border-radius:12px;margin-bottom:24px;">
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 10px;">Számlázási cím</p>
@@ -295,30 +348,41 @@ function guestEmailHtml(data: BookingEmailData): string {
             <p style="font-family:sans-serif;font-size:12px;color:#a8a8a8;margin:0;">(Ha Szép Kártyával szeretne fizetni, akkor a Milán Kuckó Miskolctapolca, 3519 Miskolctapolca, Bencések útja 117/A. elfogadóhelyet kell megkeresnie az előleg utalásnál.)</p>
             <p style="font-family:sans-serif;font-size:12px;color:#a8a8a8;margin:0;">(Ha a számla kiállítását más névre és címre kéri, vagy adószám feltüntetését is kéri, kérem legyen szíves megírni!)</p>
           </td></tr>
-        </table>` : ""}
+        </table>`
+            : ""
+        }
 
         <!-- Az ár tartalmazza -->
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0e8;border-radius:12px;margin-bottom:24px;">
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 12px;">Az ár tartalmazza</p>
             ${[
-      "Önellátás",
-      "Szállás Milán Kuckó teljes ház (" + data.nights + " éj), csak Önök vannak a szálláson",
-      "Jakuzzi korlátlan használat",
-      "Klíma használat",
-      "Internethasználat",
-      "Díjmentes, zárt, kamerával megfigyelt parkoló",
-      "Ágyneműhasználat",
-      "1 db nagy- és 1 db kisméretű törölköző használat/fő",
-      "1 db fürdőköpeny használat/felnőtt",
-      "Hajszárító használat",
-      "Felszerelt konyha használat (fagyasztós hűtő, 2 zónás főzőlap, minisütő, mosogatógép, mikrohullámú sütő, vízforraló, kenyérpirító, melegszendvics sütő, Nespresso kapszulás kávéfőző és őrölt kávés kávéfőző)",
-      "Kávé és tea bekészítés",
-      "Üdvözlőital (behűtött 1 üveg bor)",
-      "Grillezési/bográcsozási/szalonnasütési lehetőség faszén és tűzifa bekészítéssel",
-      "Mosogatószer, mosogatógép tabletta, konyharuha biztosítása",
-      "Igény esetén kiságy (1 db), kiskád, etetőszék, bili, wc szűkítő, fellépő stb. biztosítása",
-    ].map(item => `<p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:3px 0;">&#8226; ${item}</p>`).join("")}
+              "Önellátás",
+              "Szállás Milán Kuckó teljes ház (" +
+                data.nights +
+                " éj), csak Önök vannak a szálláson",
+              "Jakuzzi korlátlan használat",
+              ...(hasSauna ? ["Panorámás finn szauna használat"] : []),
+              "Klíma használat",
+              "Internethasználat",
+              "Díjmentes, zárt, kamerával megfigyelt parkoló",
+              "Ágyneműhasználat",
+              "1 db nagy- és 1 db kisméretű törölköző használat/fő",
+              ...(hasSauna ? ["1 db szaunalepedő használat /felnőtt"] : []),
+              "1 db fürdőköpeny használat/felnőtt",
+              "Hajszárító használat",
+              "Felszerelt konyha használat (fagyasztós hűtő, 2 zónás főzőlap, minisütő, mosogatógép, mikrohullámú sütő, vízforraló, kenyérpirító, melegszendvics sütő, Nespresso kapszulás kávéfőző és őrölt kávés kávéfőző)",
+              "Kávé és tea bekészítés",
+              "Üdvözlőital (behűtött 1 üveg bor)",
+              "Grillezési/bográcsozási/szalonnasütési lehetőség faszén és tűzifa bekészítéssel",
+              "Mosogatószer, mosogatógép tabletta, konyharuha biztosítása",
+              "Igény esetén kiságy (1 db), kiskád, etetőszék, bili, wc szűkítő, fellépő stb. biztosítása",
+            ]
+              .map(
+                (item) =>
+                  `<p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:3px 0;">&#8226; ${item}</p>`,
+              )
+              .join("")}
           </td></tr>
         </table>
 
@@ -379,8 +443,9 @@ function guestEmailHtml(data: BookingEmailData): string {
 // ─── ADMIN ÉRTESÍTŐ EMAIL HTML ───────────────────────────────
 function adminEmailHtml(data: BookingEmailData): string {
   const depositPct = data.depositPercent ?? 30;
-  const depositAmt = data.depositAmount ?? Math.round(data.totalPrice * depositPct / 100);
-  const extras = data.extraServices?.filter(s => s.total > 0) ?? [];
+  const depositAmt =
+    data.depositAmount ?? Math.round((data.totalPrice * depositPct) / 100);
+  const extras = data.extraServices?.filter((s) => s.total > 0) ?? [];
   const adminAdults = data.numberOfAdults ?? data.guests;
 
   const paymentLabel = (() => {
@@ -426,16 +491,24 @@ function adminEmailHtml(data: BookingEmailData): string {
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">E-mail</td>
             <td style="color:#2a2a2a;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${escapeHtml(data.guestEmail)}</td>
           </tr>
-          ${data.guestPhone ? `
+          ${
+            data.guestPhone
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">Telefon</td>
             <td style="color:#2a2a2a;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${escapeHtml(data.guestPhone)}</td>
-          </tr>` : ""}
-          ${data.guestAddress ? `
+          </tr>`
+              : ""
+          }
+          ${
+            data.guestAddress
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;">Lakcím</td>
             <td style="color:#2a2a2a;padding:5px 0;text-align:right;">${escapeHtml(data.guestAddress)}</td>
-          </tr>` : ""}
+          </tr>`
+              : ""
+          }
         </table>
 
         <!-- Foglalás részletei -->
@@ -464,48 +537,77 @@ function adminEmailHtml(data: BookingEmailData): string {
         <!-- Ár összesítő -->
         <p style="font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 12px;">Ár összesítő</p>
         <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;margin-bottom:24px;">
-          ${data.basePrice ? `
+          ${
+            data.basePrice
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">Szállás – ${adminAdults} felnőtt${(data.numberOfTeens ?? 0) > 0 ? ` + ${data.numberOfTeens} tinédzser` : ""} (${data.nights} éj)</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(data.basePrice)}</td>
-          </tr>` : ""}
-          ${(data.numberOfBabies ?? 0) > 0 ? `
+          </tr>`
+              : ""
+          }
+          ${
+            (data.numberOfBabies ?? 0) > 0
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">Baba (0–2 év): ${data.numberOfBabies} fő</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">ingyenes</td>
-          </tr>` : ""}
-          ${(data.numberOfChildren6to12 ?? 0) > 0 && (data.childPrice6to12 ?? 0) > 0 ? `
+          </tr>`
+              : ""
+          }
+          ${
+            (data.numberOfChildren6to12 ?? 0) > 0 &&
+            (data.childPrice6to12 ?? 0) > 0
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">Gyerek (6–12 év): ${data.numberOfChildren6to12} fő × ${data.nights} éj × ${formatHuf(data.childPrice6to12!)}</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(data.childPrice6to12! * data.numberOfChildren6to12! * data.nights)}</td>
-          </tr>` : ""}
-          ${(data.numberOfChildren2to6 ?? 0) > 0 && (data.childPrice2to6 ?? 0) > 0 ? `
+          </tr>`
+              : ""
+          }
+          ${
+            (data.numberOfChildren2to6 ?? 0) > 0 &&
+            (data.childPrice2to6 ?? 0) > 0
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">Kisgyerek (2–6 év): ${data.numberOfChildren2to6} fő × ${data.nights} éj × ${formatHuf(data.childPrice2to6!)}</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(data.childPrice2to6! * data.numberOfChildren2to6! * data.nights)}</td>
-          </tr>` : ""}
-          ${data.discountAmount && data.discountAmount > 0 ? `
+          </tr>`
+              : ""
+          }
+          ${
+            data.discountAmount && data.discountAmount > 0
+              ? `
           <tr>
             <td style="color:#1a5c2a;padding:5px 0;border-bottom:1px solid #f0f0f0;">Kedvezmény (${data.discountPercent}%)</td>
             <td style="color:#1a5c2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">&minus;${formatHuf(data.discountAmount)}</td>
-          </tr>` : ""}
-          ${extras.map(s => {
-    const detail = s.price != null && s.quantity && s.quantity > 0
-      ? s.pricingType === "PER_NIGHT" && s.nights && s.nights > 0
-        ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
-        : ` (${s.quantity} db × ${formatHuf(s.price)})`
-      : "";
-    return `
+          </tr>`
+              : ""
+          }
+          ${extras
+            .map((s) => {
+              const detail =
+                s.price != null && s.quantity && s.quantity > 0
+                  ? s.pricingType === "PER_NIGHT" && s.nights && s.nights > 0
+                    ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
+                    : ` (${s.quantity} db × ${formatHuf(s.price)})`
+                  : "";
+              return `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">${escapeHtml(s.name)}${detail}</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(s.total)}</td>
           </tr>`;
-  }).join("")}
-          ${data.touristTax && data.touristTax > 0 ? `
+            })
+            .join("")}
+          ${
+            data.touristTax && data.touristTax > 0
+              ? `
           <tr>
             <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">IFA (${adminAdults} fő × ${data.nights} éj × 450 Ft)</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(data.touristTax)}</td>
-          </tr>` : ""}
+          </tr>`
+              : ""
+          }
           <tr>
             <td style="color:#1a3a2a;font-weight:700;font-size:15px;padding:10px 0 0;">Végösszeg</td>
             <td style="color:#1a3a2a;font-weight:700;font-size:17px;padding:10px 0 0;text-align:right;">${formatHuf(data.totalPrice)}</td>
@@ -532,14 +634,18 @@ function adminEmailHtml(data: BookingEmailData): string {
           </td></tr>
         </table>
 
-        ${data.notes ? `
+        ${
+          data.notes
+            ? `
         <!-- Megjegyzés -->
         <table width="100%" cellpadding="0" cellspacing="0" style="border-left:3px solid #d4a878;background:#fff8f0;border-radius:0 8px 8px 0;margin-bottom:24px;">
           <tr><td style="padding:14px 18px;">
             <p style="font-size:11px;font-weight:600;color:#a86435;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 6px;">Megjegyzés</p>
             <p style="font-size:13px;color:#3d3d3d;margin:0;line-height:1.6;">${escapeHtml(data.notes)}</p>
           </td></tr>
-        </table>` : ""}
+        </table>`
+            : ""
+        }
 
         <!-- Admin link -->
         <a href="${process.env.NEXT_PUBLIC_SITE_URL}/admin/foglalasok"
@@ -565,12 +671,20 @@ function adminEmailHtml(data: BookingEmailData): string {
 }
 
 // ─── ELŐLEG VISSZAIGAZOLÓ EMAIL HTML ────────────────────────
-function depositConfirmationHtml(data: BookingEmailData & { depositAmount: number; remaining: number; depositMethod?: string | null; depositPaidAt?: string | null }): string {
+function depositConfirmationHtml(
+  data: BookingEmailData & {
+    depositAmount: number;
+    remaining: number;
+    depositMethod?: string | null;
+    depositPaidAt?: string | null;
+  },
+): string {
   const depositPct = data.depositPercent ?? 30;
   const adults = data.numberOfAdults ?? data.guests;
   const freeCancelDays = data.freeCancelDays ?? 11;
   const penaltyFromDay = freeCancelDays - 1;
-  const extras = data.extraServices?.filter(s => s.total > 0) ?? [];
+  const extras = data.extraServices?.filter((s) => s.total > 0) ?? [];
+  const hasSauna = data.checkIn >= SAUNA_AVAILABLE_FROM;
 
   const depositMethodText = (() => {
     const m = data.depositMethod ?? "";
@@ -652,7 +766,9 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 14px;">Ár összesítő</p>
             <table width="100%" cellpadding="0" cellspacing="0">
-              ${data.basePrice ? `
+              ${
+                data.basePrice
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Ár: ${adults} felnőtt${(data.numberOfTeens ?? 0) > 0 ? ` + ${data.numberOfTeens} fiatal` : ""} részére
@@ -660,8 +776,12 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.basePrice)} / ${data.nights} éj
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfBabies ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfBabies ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Baba (0–2 év): ${data.numberOfBabies} fő
@@ -669,8 +789,13 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ingyenes
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfChildren6to12 ?? 0) > 0 && (data.childPrice6to12 ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfChildren6to12 ?? 0) > 0 &&
+                (data.childPrice6to12 ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Gyerek (6–12 év): ${data.numberOfChildren6to12} fő × ${data.nights} éj × ${formatHuf(data.childPrice6to12!)}
@@ -678,8 +803,13 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.childPrice6to12! * data.numberOfChildren6to12! * data.nights)}
                 </td>
-              </tr>` : ""}
-              ${(data.numberOfChildren2to6 ?? 0) > 0 && (data.childPrice2to6 ?? 0) > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                (data.numberOfChildren2to6 ?? 0) > 0 &&
+                (data.childPrice2to6 ?? 0) > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Kisgyerek (2–6 év): ${data.numberOfChildren2to6} fő × ${data.nights} éj × ${formatHuf(data.childPrice2to6!)}
@@ -687,8 +817,12 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.childPrice2to6! * data.numberOfChildren2to6! * data.nights)}
                 </td>
-              </tr>` : ""}
-              ${data.discountAmount && data.discountAmount > 0 ? `
+              </tr>`
+                  : ""
+              }
+              ${
+                data.discountAmount && data.discountAmount > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#1a5c2a;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Kedvezmény (${data.discountPercent}%)
@@ -696,20 +830,29 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#1a5c2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   &minus;${formatHuf(data.discountAmount)}
                 </td>
-              </tr>` : ""}
-              ${extras.map(s => {
-    const detail = s.price != null && s.quantity && s.quantity > 0
-      ? s.pricingType === "PER_NIGHT" && s.nights && s.nights > 0
-        ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
-        : ` (${s.quantity} db × ${formatHuf(s.price)})`
-      : "";
-    return `
+              </tr>`
+                  : ""
+              }
+              ${extras
+                .map((s) => {
+                  const detail =
+                    s.price != null && s.quantity && s.quantity > 0
+                      ? s.pricingType === "PER_NIGHT" &&
+                        s.nights &&
+                        s.nights > 0
+                        ? ` (${s.quantity} db × ${s.nights} éj × ${formatHuf(s.price)})`
+                        : ` (${s.quantity} db × ${formatHuf(s.price)})`
+                      : "";
+                  return `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">${escapeHtml(s.name)}${detail}</td>
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">${formatHuf(s.total)}</td>
               </tr>`;
-  }).join("")}
-              ${data.touristTax && data.touristTax > 0 ? `
+                })
+                .join("")}
+              ${
+                data.touristTax && data.touristTax > 0
+                  ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   Helyi idegenforgalmi adó (IFA: 450 Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
@@ -717,7 +860,9 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.touristTax)}
                 </td>
-              </tr>` : ""}
+              </tr>`
+                  : ""
+              }
               <tr>
                 <td style="font-family:sans-serif;font-size:15px;font-weight:700;color:#1a3a2a;padding:10px 0 0;">Ár összesen (ÁFA-val)</td>
                 <td style="font-family:sans-serif;font-size:17px;font-weight:700;color:#1a3a2a;text-align:right;padding:10px 0 0;">${formatHuf(data.totalPrice)}</td>
@@ -738,37 +883,50 @@ function depositConfirmationHtml(data: BookingEmailData & { depositAmount: numbe
         </table>
 
         <!-- Számlázási cím -->
-        ${data.guestAddress ? `
+        ${
+          data.guestAddress
+            ? `
         <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e8d9b5;border-radius:12px;margin-bottom:24px;">
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 10px;">Számlázási cím</p>
             <p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:0 0 3px;">Név: ${escapeHtml(data.guestName)}</p>
             <p style="font-family:sans-serif;font-size:13px;color:#525252;margin:0 0 6px;">Cím: ${escapeHtml(data.guestAddress)}</p>
           </td></tr>
-        </table>` : ""}
+        </table>`
+            : ""
+        }
 
         <!-- Az ár tartalmazza -->
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0e8;border-radius:12px;margin-bottom:24px;">
           <tr><td style="padding:20px 24px;">
             <p style="font-family:sans-serif;font-size:11px;font-weight:600;color:#1a3a2a;text-transform:uppercase;letter-spacing:0.15em;margin:0 0 12px;">Az ár tartalmazza</p>
             ${[
-      "Önellátás",
-      "Szállás Milán Kuckó teljes ház (" + data.nights + " éj), csak Önök vannak a szálláson",
-      "Jakuzzi korlátlan használat",
-      "Klíma használat",
-      "Internethasználat",
-      "Díjmentes, zárt, kamerával megfigyelt parkoló",
-      "Ágyneműhasználat",
-      "1 db nagy- és 1 db kisméretű törölköző használat/fő",
-      "1 db fürdőköpeny használat/felnőtt",
-      "Hajszárító használat",
-      "Felszerelt konyha használat (fagyasztós hűtő, 2 zónás főzőlap, minisütő, mosogatógép, mikrohullámú sütő, vízforraló, kenyérpirító, melegszendvics sütő, Nespresso kapszulás kávéfőző és őrölt kávés kávéfőző)",
-      "Kávé és tea bekészítés",
-      "Üdvözlőital (behűtött 1 üveg bor)",
-      "Grillezési/bográcsozási/szalonnasütési lehetőség faszén és tűzifa bekészítéssel",
-      "Mosogatószer, mosogatógép tabletta, konyharuha biztosítása",
-      "Igény esetén kiságy (1 db), kiskád, etetőszék, bili, wc szűkítő, fellépő stb. biztosítása",
-    ].map(item => `<p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:3px 0;">&#8226; ${item}</p>`).join("")}
+              "Önellátás",
+              "Szállás Milán Kuckó teljes ház (" +
+                data.nights +
+                " éj), csak Önök vannak a szálláson",
+              "Jakuzzi korlátlan használat",
+              ...(hasSauna ? ["Panorámás finn szauna használat"] : []),
+              "Klíma használat",
+              "Internethasználat",
+              "Díjmentes, zárt, kamerával megfigyelt parkoló",
+              "Ágyneműhasználat",
+              "1 db nagy- és 1 db kisméretű törölköző használat/fő",
+              ...(hasSauna ? ["1 db szaunalepedő használat /felnőtt"] : []),
+              "1 db fürdőköpeny használat/felnőtt",
+              "Hajszárító használat",
+              "Felszerelt konyha használat (fagyasztós hűtő, 2 zónás főzőlap, minisütő, mosogatógép, mikrohullámú sütő, vízforraló, kenyérpirító, melegszendvics sütő, Nespresso kapszulás kávéfőző és őrölt kávés kávéfőző)",
+              "Kávé és tea bekészítés",
+              "Üdvözlőital (behűtött 1 üveg bor)",
+              "Grillezési/bográcsozási/szalonnasütési lehetőség faszén és tűzifa bekészítéssel",
+              "Mosogatószer, mosogatógép tabletta, konyharuha biztosítása",
+              "Igény esetén kiságy (1 db), kiskád, etetőszék, bili, wc szűkítő, fellépő stb. biztosítása",
+            ]
+              .map(
+                (item) =>
+                  `<p style="font-family:sans-serif;font-size:13px;color:#3d3d3d;margin:3px 0;">&#8226; ${item}</p>`,
+              )
+              .join("")}
           </td></tr>
         </table>
 
@@ -850,7 +1008,14 @@ export async function sendDepositConfirmationEmail(params: {
   touristTax?: number;
   childPrice2to6?: number;
   childPrice6to12?: number;
-  extraServices?: Array<{ name: string; total: number; quantity?: number; nights?: number; price?: number | null; pricingType?: string }>;
+  extraServices?: Array<{
+    name: string;
+    total: number;
+    quantity?: number;
+    nights?: number;
+    price?: number | null;
+    pricingType?: string;
+  }>;
   extraServicesTotal?: number;
   discountPercent?: number;
   discountAmount?: number;
@@ -862,7 +1027,12 @@ export async function sendDepositConfirmationEmail(params: {
   const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? FROM_EMAIL;
 
   const remaining = params.totalPrice - params.depositAmount;
-  const html = depositConfirmationHtml({ ...params, remaining, guestPhone: params.guestPhone ?? undefined, guestAddress: params.guestAddress ?? undefined });
+  const html = depositConfirmationHtml({
+    ...params,
+    remaining,
+    guestPhone: params.guestPhone ?? undefined,
+    guestAddress: params.guestAddress ?? undefined,
+  });
 
   if (!RESEND_API_KEY || RESEND_API_KEY === "re_xxxxxxxxxxxx") {
     console.log("📧 [DEV] Előleg visszaigazoló email szimulálva:", {
@@ -876,7 +1046,7 @@ export async function sendDepositConfirmationEmail(params: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó <${FROM_EMAIL}>`,
@@ -897,7 +1067,7 @@ export async function sendDepositConfirmationEmail(params: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó Foglalások <${FROM_EMAIL}>`,
@@ -917,7 +1087,8 @@ export async function sendDepositConfirmationEmail(params: {
 export async function sendBookingEmails(data: BookingEmailData): Promise<void> {
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
   const FROM_EMAIL = process.env.FROM_EMAIL ?? "info@milankucko.hu";
-  const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? process.env.FROM_EMAIL ?? "info@milankucko.hu";
+  const ADMIN_EMAIL =
+    process.env.ADMIN_EMAIL ?? process.env.FROM_EMAIL ?? "info@milankucko.hu";
 
   if (!RESEND_API_KEY || RESEND_API_KEY === "re_xxxxxxxxxxxx") {
     console.log("📧 [DEV] Email küldés szimulálva:", {
@@ -932,7 +1103,7 @@ export async function sendBookingEmails(data: BookingEmailData): Promise<void> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó <${FROM_EMAIL}>`,
@@ -954,7 +1125,7 @@ export async function sendBookingEmails(data: BookingEmailData): Promise<void> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó Foglalások <${FROM_EMAIL}>`,
@@ -1024,7 +1195,9 @@ function cancellationEmailHtml(data: {
           </td></tr>
         </table>
 
-        ${data.adminNote ? `
+        ${
+          data.adminNote
+            ? `
         <!-- Admin megjegyzés -->
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#fff8f0;border-left:3px solid #d4a878;border-radius:0 8px 8px 0;margin-bottom:24px;">
           <tr><td style="padding:16px 20px;">
@@ -1032,7 +1205,9 @@ function cancellationEmailHtml(data: {
             <p style="font-family:sans-serif;font-size:14px;color:#3d3d3d;margin:0;line-height:1.6;">${escapeHtml(data.adminNote)}</p>
           </td></tr>
         </table>
-        ` : ""}
+        `
+            : ""
+        }
 
         <p style="font-family:sans-serif;font-size:14px;color:#666;margin:0 0 8px;line-height:1.6;">
           Ha kérdése van, kérjük vegye fel velünk a kapcsolatot.
@@ -1053,7 +1228,9 @@ function cancellationEmailHtml(data: {
 }
 
 // ─── ICAL SZINKRON HIBA EMAIL ────────────────────────────────
-export async function sendIcalSyncErrorEmail(failed: { source: string; error: string }[]): Promise<void> {
+export async function sendIcalSyncErrorEmail(
+  failed: { source: string; error: string }[],
+): Promise<void> {
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
   const FROM_EMAIL = process.env.FROM_EMAIL ?? "info@milankucko.hu";
   const ERROR_NOTIFY_EMAIL = "milanmartis007@gmail.com";
@@ -1064,10 +1241,12 @@ export async function sendIcalSyncErrorEmail(failed: { source: string; error: st
   }
 
   const rows = failed
-    .map(f => `<tr>
+    .map(
+      (f) => `<tr>
       <td style="font-family:sans-serif;font-size:13px;font-weight:600;color:#1a3a2a;padding:8px 12px;border-bottom:1px solid #e8d9b5;">${escapeHtml(f.source)}</td>
       <td style="font-family:monospace;font-size:12px;color:#b91c1c;padding:8px 12px;border-bottom:1px solid #e8d9b5;">${escapeHtml(f.error)}</td>
-    </tr>`)
+    </tr>`,
+    )
     .join("");
 
   const html = `<!DOCTYPE html>
@@ -1107,12 +1286,12 @@ export async function sendIcalSyncErrorEmail(failed: { source: string; error: st
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó <${FROM_EMAIL}>`,
       to: [ERROR_NOTIFY_EMAIL],
-      subject: `⚠️ iCal szinkron hiba – ${failed.map(f => f.source).join(", ")}`,
+      subject: `⚠️ iCal szinkron hiba – ${failed.map((f) => f.source).join(", ")}`,
       html,
     }),
   });
@@ -1139,7 +1318,10 @@ export async function sendCancellationEmail(params: {
   const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? FROM_EMAIL;
 
   if (!RESEND_API_KEY || RESEND_API_KEY === "re_xxxxxxxxxxxx") {
-    console.log("📧 [DEV] Törlési email szimulálva:", { to: params.guestEmail, note: params.adminNote });
+    console.log("📧 [DEV] Törlési email szimulálva:", {
+      to: params.guestEmail,
+      note: params.adminNote,
+    });
     return;
   }
 
@@ -1147,7 +1329,7 @@ export async function sendCancellationEmail(params: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      Authorization: `Bearer ${RESEND_API_KEY}`,
     },
     body: JSON.stringify({
       from: `Milán Kuckó <${FROM_EMAIL}>`,
