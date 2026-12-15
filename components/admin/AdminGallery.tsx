@@ -2,9 +2,31 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
-import { Upload, X, ImageOff, Plus, Trash2, ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import { Upload, X, ImageOff, Plus, Trash2, ChevronDown, ChevronUp, ArrowUp, ArrowDown } from "lucide-react";
 import type { GalleryCategory, GalleryImage } from "@/components/sections/GaleriaPage";
 import type { FeaturedImage }                 from "@/components/sections/GallerySection";
+
+function swap<T>(arr: T[], i: number, dir: -1 | 1): T[] {
+  const j = i + dir;
+  if (j < 0 || j >= arr.length) return arr;
+  const a = [...arr];
+  [a[i], a[j]] = [a[j], a[i]];
+  return a;
+}
+
+function MoveButtons({ onUp, onDown, canUp, canDown }: { onUp: () => void; onDown: () => void; canUp: boolean; canDown: boolean }) {
+  const cls = "p-1 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition-colors disabled:opacity-30 disabled:pointer-events-none";
+  return (
+    <div className="flex flex-col flex-shrink-0">
+      <button type="button" onClick={(e) => { e.stopPropagation(); onUp(); }} disabled={!canUp} className={cls} title={"Mozgatás fel"} aria-label={"Mozgatás fel"}>
+        <ArrowUp size={13} />
+      </button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); onDown(); }} disabled={!canDown} className={cls} title={"Mozgatás le"} aria-label={"Mozgatás le"}>
+        <ArrowDown size={13} />
+      </button>
+    </div>
+  );
+}
 
 interface GalleryData {
   featured:   FeaturedImage[];
@@ -19,12 +41,14 @@ function ImageSlot({
   onChangeSrc,
   onChangeAlt,
   onRemove,
+  move,
 }: {
   image:       { src: string; alt: string };
   bucket:      string;
   onChangeSrc: (src: string) => void;
   onChangeAlt: (alt: string) => void;
   onRemove:    () => void;
+  move?:       { onUp: () => void; onDown: () => void; canUp: boolean; canDown: boolean };
 }) {
   const fileInputRef                  = useRef<HTMLInputElement>(null);
   const [uploading, setUploading]     = useState(false);
@@ -52,6 +76,7 @@ function ImageSlot({
 
   return (
     <div className="flex gap-3 items-start p-3 bg-stone-50 rounded-xl">
+      {move && <MoveButtons {...move} />}
       {/* Előnézet */}
       <div className="flex-shrink-0 w-20 h-16 rounded-lg border border-stone-200 overflow-hidden bg-stone-100 flex items-center justify-center cursor-pointer" onClick={() => fileInputRef.current?.click()}>
         {image.src ? (
@@ -158,7 +183,10 @@ export default function AdminGallery({ initial }: { initial: GalleryData }) {
   const removeFeatured = (i: number) =>
     setForm((f) => ({ ...f, featured: f.featured.filter((_, idx) => idx !== i) }));
 
-  // ── Category helpers ──────────────────────────────────────────────────────
+  const moveFeatured = (i: number, dir: -1 | 1) =>
+    setForm((f) => ({ ...f, featured: swap(f.featured, i, dir) }));
+
+  // ── Category helpers──────────────────────────────────────────────────────
 
   const setCatField = (i: number, key: keyof Pick<GalleryCategory, "label" | "desc" | "id">, val: string) =>
     setForm((f) => { const c = [...f.categories]; c[i] = { ...c[i], [key]: val }; return { ...f, categories: c }; });
@@ -171,6 +199,16 @@ export default function AdminGallery({ initial }: { initial: GalleryData }) {
 
   const removeCategory = (i: number) =>
     setForm((f) => ({ ...f, categories: f.categories.filter((_, idx) => idx !== i) }));
+
+  const moveCategory = (i: number, dir: -1 | 1) =>
+    setForm((f) => ({ ...f, categories: swap(f.categories, i, dir) }));
+
+  const moveCatImage = (catIdx: number, imgIdx: number, dir: -1 | 1) =>
+    setForm((f) => {
+      const cats = [...f.categories];
+      cats[catIdx] = { ...cats[catIdx], images: swap(cats[catIdx].images, imgIdx, dir) };
+      return { ...f, categories: cats };
+    });
 
   const addImageToCategory = (catIdx: number, img: GalleryImage) =>
     setForm((f) => {
@@ -258,6 +296,12 @@ export default function AdminGallery({ initial }: { initial: GalleryData }) {
                     onChangeSrc={(src) => setFeaturedSrc(i, src)}
                     onChangeAlt={(alt) => setFeaturedAlt(i, alt)}
                     onRemove={() => removeFeatured(i)}
+                    move={{
+                      onUp:    () => moveFeatured(i, -1),
+                      onDown:  () => moveFeatured(i, 1),
+                      canUp:   i > 0,
+                      canDown: i < form.featured.length - 1,
+                    }}
                   />
                 </div>
               </div>
@@ -295,7 +339,12 @@ export default function AdminGallery({ initial }: { initial: GalleryData }) {
                   className="flex items-center gap-3 p-4 cursor-pointer hover:bg-stone-50 transition-colors"
                   onClick={() => setExpandedCat(isOpen ? null : cat.id)}
                 >
-                  <GripVertical size={14} className="text-stone-300 flex-shrink-0" />
+                  <MoveButtons
+                    onUp={() => moveCategory(catIdx, -1)}
+                    onDown={() => moveCategory(catIdx, 1)}
+                    canUp={catIdx > 0}
+                    canDown={catIdx < form.categories.length - 1}
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-stone-700 text-sm truncate">{cat.label || <span className="text-stone-400 italic">Névtelen kategória</span>}</p>
                     <p className="text-xs text-stone-400">{cat.images.length} kép</p>
@@ -354,15 +403,23 @@ export default function AdminGallery({ initial }: { initial: GalleryData }) {
                           key={imgIdx}
                           image={img}
                           bucket="gallery"
-                          onChangeSrc={(src) => {
-                            const cats = [...form.categories];
-                            const imgs = [...cats[catIdx].images];
-                            imgs[imgIdx] = { ...imgs[imgIdx], src };
-                            cats[catIdx] = { ...cats[catIdx], images: imgs };
-                            setForm((f) => ({ ...f, categories: cats }));
-                          }}
+                          onChangeSrc={(src) =>
+                            setForm((f) => {
+                              const cats = [...f.categories];
+                              const imgs = [...cats[catIdx].images];
+                              imgs[imgIdx] = { ...imgs[imgIdx], src };
+                              cats[catIdx] = { ...cats[catIdx], images: imgs };
+                              return { ...f, categories: cats };
+                            })
+                          }
                           onChangeAlt={(alt) => setCatImageAlt(catIdx, imgIdx, alt)}
                           onRemove={() => removeCatImage(catIdx, imgIdx)}
+                          move={{
+                            onUp:    () => moveCatImage(catIdx, imgIdx, -1),
+                            onDown:  () => moveCatImage(catIdx, imgIdx, 1),
+                            canUp:   imgIdx > 0,
+                            canDown: imgIdx < cat.images.length - 1,
+                          }}
                         />
                       ))}
                     </div>

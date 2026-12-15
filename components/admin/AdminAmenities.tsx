@@ -5,7 +5,7 @@ import {
   Waves, Home, TreePine, Flame, Coffee, Utensils, UtensilsCrossed, Wifi,
   Star, Heart, Sun, Bath, Car, Wind, Flower2, ShieldCheck,
   Bed, Mountain, Sparkles, Music, Bike, MapPin, Users, Tv, Wine,
-  Baby, Shirt, Plus, Trash2,
+  Baby, Shirt, Plus, Trash2, ArrowUp, ArrowDown,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ICON_MAP } from "@/lib/icons";
@@ -74,6 +74,15 @@ export default function AdminAmenities({ initial }: { initial: AmenitiesData }) 
 
   const removeItem = (i: number) =>
     setForm((f) => ({ ...f, items: f.items.filter((_, idx) => idx !== i) }));
+
+  const moveItem = (i: number, dir: -1 | 1) =>
+    setForm((f) => {
+      const j = i + dir;
+      if (j < 0 || j >= f.items.length) return f;
+      const items = [...f.items];
+      [items[i], items[j]] = [items[j], items[i]];
+      return { ...f, items };
+    });
 
   const save = async () => {
     setSaving(true);
@@ -207,13 +216,33 @@ export default function AdminAmenities({ initial }: { initial: AmenitiesData }) 
 
                   </div>
 
-                  <button
-                    onClick={() => removeItem(i)}
-                    className="mt-5 flex-shrink-0 w-7 h-7 rounded-lg bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-600 transition-colors flex items-center justify-center"
-                    title="Törlés"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  <div className="mt-5 flex-shrink-0 flex flex-col gap-1">
+                    <button
+                      onClick={() => moveItem(i, -1)}
+                      disabled={i === 0}
+                      className="w-7 h-7 rounded-lg bg-white border border-stone-200 text-stone-500 hover:bg-stone-100 hover:text-stone-700 transition-colors flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+                      title="Mozgatás fel"
+                      aria-label="Mozgatás fel"
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      onClick={() => moveItem(i, 1)}
+                      disabled={i === form.items.length - 1}
+                      className="w-7 h-7 rounded-lg bg-white border border-stone-200 text-stone-500 hover:bg-stone-100 hover:text-stone-700 transition-colors flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+                      title="Mozgatás le"
+                      aria-label="Mozgatás le"
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      onClick={() => removeItem(i)}
+                      className="w-7 h-7 rounded-lg bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-600 transition-colors flex items-center justify-center"
+                      title="Törlés"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
