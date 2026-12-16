@@ -3,7 +3,7 @@ import { hu } from "date-fns/locale";
 import type { PricingRule } from "@/types";
 
 export const CLEANING_FEE      = 0;   // jelenleg nem számítjuk fel
-export const TOURIST_TAX       = 450;   // per fő / éj
+export const TOURIST_TAX       = 700;   // per fő / éj
 export const MAX_GUESTS        = 4;
 
 // Robustus dátum összehasonlítás: a tárolt dateFrom/dateTo lehet 22:00 UTC

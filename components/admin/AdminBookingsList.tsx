@@ -59,7 +59,7 @@ function toDateInput(date: Date | string): string {
 
 // basePrice = teljes szállásdíj (hétvégi ár figyelembevételével, felnőttek × éjszakák)
 // childPrice2to6 / childPrice6to12 = per-child-per-night ráta (DB-vel egyező)
-// touristTax = csak felnőttek, 450 Ft/fő/éj (BookingCalendar-ral egyező)
+// touristTax = csak felnőttek, TOURIST_TAX Ft/fő/éj (BookingCalendar-ral egyező)
 function calcPriceBreakdown(
   checkIn: Date,
   checkOut: Date,
@@ -1131,12 +1131,15 @@ export default function AdminBookingsList({ bookings, sortParams, emptyMessage }
                           {(() => {
                             const ifa = selected.touristTax > 0
                               ? selected.touristTax
-                              : selected.numberOfAdults * selected.nights * 450;
+                              : selected.numberOfAdults * selected.nights * TOURIST_TAX;
+                            const ifaRate = selected.numberOfAdults * selected.nights > 0
+                              ? Math.round(ifa / (selected.numberOfAdults * selected.nights))
+                              : TOURIST_TAX;
                             return ifa > 0 ? (
                               <div className="flex justify-between items-start text-stone-600">
                                 <div>
                                   <span>IFA</span>
-                                  <p className="text-xs text-stone-400">{selected.numberOfAdults} felnőtt × {selected.nights} éj × 450 Ft/éj</p>
+                                  <p className="text-xs text-stone-400">{selected.numberOfAdults} felnőtt × {selected.nights} éj × {ifaRate} Ft/éj</p>
                                 </div>
                                 <span className="shrink-0 ml-2">{formatCurrency(ifa)}</span>
                               </div>

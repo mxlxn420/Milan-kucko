@@ -8,7 +8,7 @@ import {
   ArrowLeft, ArrowRight, User, Mail, Phone, MessageSquare, MapPin,
   Moon, CalendarCheck, Check, ImageOff, Plus, Minus, CreditCard, Building2,
 } from "lucide-react";
-import { formatDateHu, formatCurrency } from "@/lib/utils";
+import { formatDateHu, formatCurrency, TOURIST_TAX } from "@/lib/utils";
 import type { BookingData, SelectedService } from "./BookingPage";
 
 interface ExtraService {
@@ -596,7 +596,7 @@ export default function BookingForm({ bookingData, onBack, onSuccess }: Props) {
             <div>
               <p className="text-cream/80">IFA</p>
               <p className="text-xs text-cream/40 mt-0.5">
-                {bookingData.adults} felnőtt × {bookingData.nights} éj × 450 Ft/éj
+                {bookingData.adults} felnőtt × {bookingData.nights} éj × {TOURIST_TAX} Ft/éj
               </p>
             </div>
             <span className="shrink-0 ml-3">{formatCurrency(bookingData.touristTax)}</span>

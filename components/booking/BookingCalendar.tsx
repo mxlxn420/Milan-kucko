@@ -9,7 +9,7 @@ import {
   Users, Baby, ArrowRight, AlertCircle,
   ChevronDown, ChevronUp, Loader2,
 } from "lucide-react";
-import { formatDateHu, formatCurrency, MAX_GUESTS, closedDayKeys } from "@/lib/utils";
+import { formatDateHu, formatCurrency, MAX_GUESTS, closedDayKeys, TOURIST_TAX } from "@/lib/utils";
 import { useBookingStore } from "@/store/bookingStore";
 import type { BookingData } from "./BookingPage";
 import "react-day-picker/dist/style.css";
@@ -284,7 +284,7 @@ export default function BookingCalendar({ onNext }: Props) {
   const child6to12Price = currentRule?.childPrice6to12 ?? 0;
   const childTotal2to6 = child2to6Price * children2to6 * nights;
   const childTotal6to12 = child6to12Price * children6to12 * nights;
-  const touristTax = 450 * adults * nights;
+  const touristTax = TOURIST_TAX * adults * nights;
   const accommodationTotal = baseTotal + childTotal2to6 + childTotal6to12;
   const discountAmount = discount ? Math.round(accommodationTotal * discount.discountPercent / 100) : 0;
   const total = accommodationTotal + touristTax - discountAmount;
@@ -474,7 +474,7 @@ export default function BookingCalendar({ onNext }: Props) {
 
           <GuestCounter
             label="Felnőtt (18+ év)"
-            sublabel="Felnőtt ár + IFA (450 Ft/éj)"
+            sublabel={`Felnőtt ár + IFA (${TOURIST_TAX} Ft/éj)`}
             value={adults}
             min={1}
             atMax={totalGuests >= MAX_GUESTS}
@@ -510,7 +510,7 @@ export default function BookingCalendar({ onNext }: Props) {
                 <p>• 2–6 éves: <strong>{child2to6Price > 0 ? formatCurrency(child2to6Price) : "–"}/éj</strong></p>
                 <p>• 6–12 éves: <strong>{child6to12Price > 0 ? formatCurrency(child6to12Price) : "–"}/éj</strong></p>
                 <p>• 12–18 éves: <strong>felnőtt ár, IFA nélkül</strong></p>
-                <p>• IFA: <strong>450 Ft/felnőtt/éj</strong></p>
+                <p>• IFA: <strong>{TOURIST_TAX} Ft/felnőtt/éj</strong></p>
               </div>
 
               <GuestCounter
@@ -644,7 +644,7 @@ export default function BookingCalendar({ onNext }: Props) {
                     <div>
                       <p className="text-stone-700 font-medium">IFA</p>
                       <p className="text-xs text-stone-400 mt-0.5">
-                        {adults} felnőtt × 450 Ft × {nights} éj
+                        {adults} felnőtt × {TOURIST_TAX} Ft × {nights} éj
                       </p>
                     </div>
                     <span className="text-stone-800 font-medium">{formatCurrency(touristTax)}</span>

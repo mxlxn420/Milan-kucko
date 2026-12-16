@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { pageMetadata } from "@/lib/seo";
+import { TOURIST_TAX } from "@/lib/utils";
 
 export const metadata = pageMetadata({
   title:       "ÁSZF",
@@ -53,7 +54,7 @@ export default function AszfPage() {
             </p>
             <p>Az árakon felül az alábbi díjak kerülnek felszámításra:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
-              <li>Idegenforgalmi adó (IFA): 450 Ft / fő / éj (18 éven felüliekre)</li>
+              <li>Idegenforgalmi adó (IFA): {TOURIST_TAX} Ft / fő / éj (18 éven felüliekre)</li>
               <li>0–2 éves gyermekek: ingyenes</li>
             </ul>
             <p className="mt-3">

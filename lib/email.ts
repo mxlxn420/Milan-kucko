@@ -46,6 +46,11 @@ interface BookingEmailData {
   childPrice6to12?: number;
 }
 
+// IFA díj / felnőtt / éj a foglaláskor elmentett összegből (régi foglalásoknál is helyes)
+function ifaRate(touristTax: number, adults: number, nights: number): number {
+  return adults * nights > 0 ? Math.round(touristTax / (adults * nights)) : 0;
+}
+
 function formatHuf(amount: number): string {
   return new Intl.NumberFormat("hu-HU", {
     style: "currency",
@@ -285,7 +290,7 @@ function guestEmailHtml(data: BookingEmailData): string {
                   ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
-                  Helyi idegenforgalmi adó (IFA: 450 Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
+                  Helyi idegenforgalmi adó (IFA: ${ifaRate(data.touristTax, adults, data.nights)} Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
                 </td>
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.touristTax)}
@@ -603,7 +608,7 @@ function adminEmailHtml(data: BookingEmailData): string {
             data.touristTax && data.touristTax > 0
               ? `
           <tr>
-            <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">IFA (${adminAdults} fő × ${data.nights} éj × 450 Ft)</td>
+            <td style="color:#737373;padding:5px 0;border-bottom:1px solid #f0f0f0;">IFA (${adminAdults} fő × ${data.nights} éj × ${ifaRate(data.touristTax, adminAdults, data.nights)} Ft)</td>
             <td style="color:#2a2a2a;font-weight:500;padding:5px 0;border-bottom:1px solid #f0f0f0;text-align:right;">${formatHuf(data.touristTax)}</td>
           </tr>`
               : ""
@@ -855,7 +860,7 @@ function depositConfirmationHtml(
                   ? `
               <tr>
                 <td style="font-family:sans-serif;font-size:13px;color:#525252;padding:5px 0;border-bottom:1px solid #e8d9b5;">
-                  Helyi idegenforgalmi adó (IFA: 450 Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
+                  Helyi idegenforgalmi adó (IFA: ${ifaRate(data.touristTax, adults, data.nights)} Ft/felnőtt/éj) (${adults} fő/${data.nights} éj)
                 </td>
                 <td style="font-family:sans-serif;font-size:13px;color:#2a2a2a;font-weight:500;text-align:right;padding:5px 0;border-bottom:1px solid #e8d9b5;">
                   ${formatHuf(data.touristTax)}

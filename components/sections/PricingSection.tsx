@@ -1,5 +1,6 @@
 import { prisma }   from "@/lib/prisma";
 import Link         from "next/link";
+import { TOURIST_TAX } from "@/lib/utils";
 import { Check, ArrowRight } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 
@@ -76,7 +77,7 @@ export default async function PricingSection() {
           <div className="divide-y divide-stone-100">
             <div className="flex justify-between py-3 text-sm">
               <span className="text-stone-600">IFA (18+ évesekre)</span>
-              <span className="font-medium text-stone-800">450 Ft / fő / éj</span>
+              <span className="font-medium text-stone-800">{TOURIST_TAX} Ft / fő / éj</span>
             </div>
             <div className="flex justify-between py-3 text-sm">
               <span className="text-stone-600">0–2 éves baba</span>
