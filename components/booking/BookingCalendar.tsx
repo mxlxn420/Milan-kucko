@@ -289,8 +289,17 @@ export default function BookingCalendar({ onNext }: Props) {
   const discountAmount = discount ? Math.round(accommodationTotal * discount.discountPercent / 100) : 0;
   const total = accommodationTotal + touristTax - discountAmount;
 
+  // Lezárt időszak első napja: az előző éjszaka szabad, így távozási napnak választható
+  const isClosedStart = (day: Date) =>
+    closedDays.has(format(day, "yyyy-MM-dd")) && !closedDays.has(format(addDays(day, -1), "yyyy-MM-dd"));
+
   const handleSelect = (r: DateRange | undefined) => {
     setError(null);
+    if (r?.from && closedDays.has(format(r.from, "yyyy-MM-dd"))) {
+      setError("Erre a napra nem lehet érkezni, csak távozni. Kérjük válasszon másik érkezési dátumot.");
+      setRange(undefined);
+      return;
+    }
     if (r?.from && r?.to) {
       if (isRangeOverlapping(r.from, r.to, bookedRanges)) {
         setError("Ez az időszak már foglalt! Kérjük válasszon másik dátumot.");
@@ -378,7 +387,7 @@ export default function BookingCalendar({ onNext }: Props) {
             const advance = getApplicableRule(d, rules)?.minAdvanceDays ?? 2;
             const earliest = startOfDay(addDays(new Date(), advance));
             if (d < earliest || d > latest) return true;
-            if (closedDays.has(format(d, "yyyy-MM-dd"))) return true;
+            if (closedDays.has(format(d, "yyyy-MM-dd")) && !isClosedStart(d)) return true;
             return bookedRanges.some((r) => d > startOfDay(r.from) && d < startOfDay(r.to));
           }}
           modifiers={{
@@ -402,7 +411,9 @@ export default function BookingCalendar({ onNext }: Props) {
               return d >= startOfDay(new Date()) && d < earliest;
             },
             // Utolsó, hogy felülírja a foglalások félnapos színezését
-            closed: (day) => closedDays.has(format(day, "yyyy-MM-dd")),
+            closed: (day) => closedDays.has(format(day, "yyyy-MM-dd")) && !isClosedStart(day),
+            // Lezárás első napja: félnapos színezés, mint a foglalások érkezési napja
+            closedStart: (day) => isClosedStart(day),
           }}
           modifiersStyles={{
             closed: {
@@ -419,6 +430,10 @@ export default function BookingCalendar({ onNext }: Props) {
               textDecoration: "line-through",
               cursor: "not-allowed",
               opacity: 0.7,
+            },
+            closedStart: {
+              backgroundImage: "linear-gradient(to right, white 50%, #f5e6d8 50%)",
+              color: "#a86435",
             },
             arrivalDay: {
               backgroundImage: "linear-gradient(to right, white 50%, #f5e6d8 50%)",
